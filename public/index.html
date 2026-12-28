@@ -55,7 +55,7 @@ header .deck{margin-left:auto;font-weight:800;background:rgba(0,0,0,.3);padding:
 .tile.small{--s:46px;border-width:2px;box-shadow:0 3px 0 #8a652c,0 5px 8px rgba(0,0,0,.4),inset 0 0 0 3px #fdf6e0}
 .tile.mini{--s:34px;border-width:2px}
 .tile.last{outline:3px solid #ffb03a;outline-offset:2px;animation:pulse .6s infinite alternate}
-.tile.clickable{cursor:pointer}.tile.clickable:active{transform:scale(.92)}
+.tile:disabled{opacity:1;filter:none;cursor:default}.tile.clickable{cursor:pointer}.tile.clickable:active{transform:scale(.92)}
 .tile.suggest{outline:3px dashed #7ee2a8;outline-offset:3px}
 .tile.new{box-shadow:0 5px 0 #8a652c,0 0 18px rgba(255,220,120,.95),inset 0 0 0 4px #fdf6e0,inset 0 0 0 6px #c9a35c}
 @keyframes tin{from{transform:scale(.6) translateY(14px);opacity:0}to{transform:none;opacity:1}}
@@ -183,8 +183,9 @@ const sfx={draw:()=>beep(660),discard:()=>beep(330,.07,'triangle'),eat:()=>{beep
 
 /* ===== UI helpers ===== */
 const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2000)}
-function tileEl(t,cls=''){const d=document.createElement('div');d.className='tile '+(RED.has(t)?'red':'black')+' '+cls;d.textContent=t;return d}
+function tileEl(t,cls='',enabled=false){const d=document.createElement('button');d.type='button';d.disabled=!enabled;d.setAttribute('aria-label','牌 '+t);d.className='tile '+(RED.has(t)?'red':'black')+' '+cls;d.textContent=t;return d}
 ['帥','俥','傌','炮','將'].forEach(t=>$('logoTiles').appendChild(tileEl(t,'small')));
 function stats(){try{return JSON.parse(localStorage.getItem('xm_stats'))||{games:0,wins:0,best:0}}catch(e){return{games:0,wins:0,best:0}}}
 function showStats(){const s=stats();$('statsLine').textContent=s.games?`🏅 已打 ${s.games} 場・奪冠 ${s.wins} 次・最高 ${s.best} 分`:''}
@@ -218,13 +219,13 @@ function render(){ if(!G)return;
  $('players').innerHTML='';G.players.forEach((p,i)=>{const d=document.createElement('div');
   d.className='pcard'+(i===G.turn&&G.phase==='playing'?' turn':'');
   const backs=p.id===myId?'':`<div class="backs">${'🂠'.repeat(p.handCount??p.hand.length)}</div>`;
-  d.innerHTML=`<div class="nm">${p.id===myId?'⭐':''}${p.name}${p.ready?' ✅':''}</div><div class="sc">${p.score}</div><div class="meta">胡 ${p.hu||0}・自摸 ${p.zimo||0}</div>${backs}`;
+  d.innerHTML=`<div class="nm">${p.id===myId?'⭐':''}${esc(p.name)}${p.ready?' ✅':''}</div><div class="sc">${p.score}</div><div class="meta">胡 ${p.hu||0}・自摸 ${p.zimo||0}</div>${backs}`;
   $('players').appendChild(d)});
  const pool=$('pool');pool.innerHTML='';G.pool.forEach((t,i)=>pool.appendChild(tileEl(t,'small'+(i===G.pool.length-1&&G.phase==='playing'&&!G.taken?' last':''))));
  const me=G.players.find(p=>p.id===myId),myTurn=cur()&&cur().id===myId;
  const hand=$('hand');hand.innerHTML='';
  const suggest=(hints()&&myTurn&&G.taken&&me.hand.length===5&&!checkWin(me.hand))?aiChooseDiscard(me.hand,'hard'):-1;
- me.hand.forEach((t,i)=>{const el=tileEl(t,(myTurn&&G.taken&&me.hand.length>4?'clickable ':'')+(i===suggest?'suggest ':'')+(t===G.newTile&&i===me.hand.length-1?'new':''));
+ me.hand.forEach((t,i)=>{const el=tileEl(t,(myTurn&&G.taken&&me.hand.length>4?'clickable ':'')+(i===suggest?'suggest ':'')+(t===G.newTile&&i===me.hand.length-1?'new':''),myTurn&&G.taken&&me.hand.length>4);
   el.onclick=()=>{if(myTurn&&G.taken&&me.hand.length>4)doDiscard(i)};hand.appendChild(el)});
  // actions
  const canWin=G.phase==='playing'&&((myTurn&&G.taken&&me.hand.length===5&&checkWin(me.hand))||
@@ -237,7 +238,7 @@ function render(){ if(!G)return;
  let st='';if(G.phase==='waiting')st='⏳ 等待玩家準備（2～4 人）';
  else if(G.phase==='over')st='🏁 本局結束';
  else if(myTurn)st=G.taken?'👉 點一張牌打出':'👉 你的回合：摸牌或吃牌';
- else st=`⏳ ${cur().name} 思考中…`;
+ else st=`⏳ ${esc(cur().name)} 思考中…`;
  $('statusBar').innerHTML=st+(G.timeLeft!=null&&G.phase==='playing'?` <span class="timer">${G.timeLeft}s</span>`:'');
  let hint='';
  if(hints()&&G.phase==='playing'&&me.hand.length===4){const w=waitingTiles(me.hand);
@@ -291,7 +292,7 @@ function liuju(){G.phase='over';G.nextFirst=G.turn;render();showRound('🤝 流�
 function showRound(title,desc,hand,mine){ $('roundTitle').textContent=title;$('roundDesc').textContent=desc;
  const wt=$('winTiles');wt.innerHTML='';hand.forEach(t=>wt.appendChild(tileEl(t,'small')));
  $('scoreTable').innerHTML='<table><tr><th>玩家</th><th>總分</th><th>胡</th><th>自摸</th><th>放槍</th></tr>'+
-  [...G.players].sort((a,b)=>b.score-a.score).map(p=>`<tr><td>${p.name}</td><td><b>${p.score}</b></td><td>${p.hu||0}</td><td>${p.zimo||0}</td><td>${p.fang||0}</td></tr>`).join('')+'</table>';
+  [...G.players].sort((a,b)=>b.score-a.score).map(p=>`<tr><td>${esc(p.name)}</td><td><b>${p.score}</b></td><td>${p.hu||0}</td><td>${p.zimo||0}</td><td>${p.fang||0}</td></tr>`).join('')+'</table>';
  $('btnNext').textContent=G.round>=G.maxRounds?'🏁 看最終排名':'▶️ 下一局';
  $('roundOverlay').classList.add('on');if(mine){sfx.win();confetti()}else if(hand.length)sfx.lose();}
 $('btnNext').onclick=()=>{ $('roundOverlay').classList.remove('on');
@@ -316,7 +317,7 @@ function sendWs(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));else toas
 async function loadRooms(){ const box=$('lobbyBox');box.style.display='';$('lobbyMsg').textContent='載入房間中…';
  try{ const r=await fetch('/api/rooms');if(!r.ok)throw 0;const d=await r.json();
   $('roomList').innerHTML='';(d.rooms||[]).forEach(rm=>{const b=document.createElement('button');b.className='roomBtn';
-   b.innerHTML=`<span>🏠 ${rm.name}</span><span>${rm.players}/4 ${rm.phase==='waiting'?'・等待中':'・進行中'}</span>`;
+   b.innerHTML=`<span>🏠 ${esc(rm.name)}</span><span>${rm.players}/4 ${rm.phase==='waiting'?'・等待中':'・進行中'}</span>`;
    b.onclick=()=>joinRoom(rm.id);$('roomList').appendChild(b)});
   $('lobbyMsg').textContent=(d.rooms||[]).length?'點房間加入，或開新房':'目前沒有房間，開一間吧！';
  }catch(e){ $('roomList').innerHTML='';$('lobbyMsg').textContent='⚠️ 此版本沒有連線伺服器（真人連線請用 Cloudflare 部署版），單機模式可直接玩。'; }}
@@ -333,7 +334,7 @@ function joinRoom(id){ closeWs();onlineRoom=id;
   if(m.type==='game_over'){G={mode:'online',...m.state};render();
     $('roundTitle').textContent='🏁 最終排名';$('roundDesc').textContent='冠軍：'+m.rankings[0].name;
     $('winTiles').innerHTML='';$('scoreTable').innerHTML='<table><tr><th>#</th><th>玩家</th><th>分數</th></tr>'+
-     m.rankings.map((p,i)=>`<tr><td>${i+1}</td><td>${p.name}</td><td><b>${p.score}</b></td></tr>`).join('')+'</table>';
+     m.rankings.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td><b>${p.score}</b></td></tr>`).join('')+'</table>';
     $('btnNext').textContent='🏠 回大廳';$('roundOverlay').classList.add('on');
     $('btnNext').onclick=()=>{$('roundOverlay').classList.remove('on');$('btnQuit').click();resetNextBtn()};}
   if(m.type==='msg')toast(m.text);};
