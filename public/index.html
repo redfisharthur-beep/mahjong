@@ -41,6 +41,53 @@ label{font-weight:400;font-size:15px}
 select,input[type=text]{font:inherit;font-weight:400;padding:10px 12px;border-radius:999px;border:1.5px solid #d9c49a;background:rgba(255,255,255,.92);color:var(--ink)}
 select:focus,input[type=text]:focus{outline:2px solid rgba(195,154,69,.65);outline-offset:1px}
 .roomBtn{width:100%;text-align:left;padding:13px 16px;border-radius:16px;background:rgba(255,255,255,.94);border:1.5px solid #e3d0a4;font-weight:400;font-size:17px;margin:5px 0;display:flex;justify-content:space-between;color:var(--ink)}
+
+/* ===== 江湖華麗首頁 ===== */
+#cover{justify-content:flex-start;padding:calc(10px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+.jianghuScene{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#cover>*:not(.jianghuScene){position:relative;z-index:2}
+.couplet{position:absolute;top:15%;z-index:1;writing-mode:vertical-rl;letter-spacing:.42em;font-size:clamp(15px,4.4vw,21px);
+ color:#f3d894;text-shadow:0 2px 10px rgba(0,0,0,.75),0 0 22px rgba(243,216,148,.35);opacity:.92;pointer-events:none}
+.couplet.l{left:10px}.couplet.r{right:10px}
+.couplet::before,.couplet::after{content:"";display:block;width:1px;height:44px;margin:8px auto;
+ background:linear-gradient(180deg,transparent,#c39a45,transparent)}
+.logoTiles{margin-top:6vh;gap:clamp(4px,1.8vw,10px)}
+.logoTiles .tile{animation:floatTile 3.6s ease-in-out infinite alternate}
+.logoTiles .tile:nth-child(2){animation-delay:-.7s}.logoTiles .tile:nth-child(3){animation-delay:-1.4s}
+.logoTiles .tile:nth-child(4){animation-delay:-2.1s}.logoTiles .tile:nth-child(5){animation-delay:-2.8s}
+@keyframes floatTile{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-9px) rotate(2.5deg)}}
+#cover h1{font-size:clamp(46px,13vw,78px);letter-spacing:.1em;text-indent:.1em;
+ filter:drop-shadow(0 3px 0 rgba(70,42,6,.9)) drop-shadow(0 14px 26px rgba(0,0,0,.55)) drop-shadow(0 0 26px rgba(243,216,148,.28))}
+.titleWrap::after{content:"";position:absolute;left:4%;right:4%;bottom:-12px;height:14px;
+ background:radial-gradient(ellipse at center,rgba(0,0,0,.5),transparent 70%);filter:blur(3px)}
+#cover .sub{margin:16px 0 14px;font-size:clamp(14px,4vw,17px);color:#ffeec4}
+#cover .sub::before,#cover .sub::after{content:"◆";color:#c8402e;font-size:10px;margin:0 10px;vertical-align:2px;text-shadow:none}
+#cover .card{margin-top:auto;border:2px solid #6d4a1f;border-radius:18px;
+ background:linear-gradient(170deg,rgba(255,251,238,.98),rgba(250,236,205,.97) 60%,rgba(243,222,178,.97));
+ box-shadow:0 24px 50px rgba(0,0,0,.55),inset 0 0 0 4px rgba(255,255,255,.55),inset 0 0 0 6px rgba(195,154,69,.55),inset 0 0 42px rgba(160,110,40,.18)}
+#cover .card::before,#cover .card::after{content:"";position:absolute;width:26px;height:26px;border:3px solid #a87c2c;pointer-events:none}
+#cover .card::before{top:6px;left:6px;border-right:0;border-bottom:0;border-radius:12px 0 0 0}
+#cover .card::after{bottom:6px;right:6px;border-left:0;border-top:0;border-radius:0 0 12px 0}
+#btnSolo{background:linear-gradient(180deg,#e86a52,#c8402e 55%,#9c2a1c);color:#fff6e2;border-color:#7e1f14;
+ box-shadow:0 4px 0 #64150d,0 12px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,220,190,.8),inset 0 0 0 3px rgba(255,214,170,.28);font-size:23px;padding:17px}
+#btnOnline{background:linear-gradient(180deg,#2b7a63,#17594a 55%,#0d3d33);color:#ffeec4;border-color:#c39a45;
+ box-shadow:0 4px 0 #082a23,0 12px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,194,.55),inset 0 0 0 3px rgba(243,216,148,.25)}
+.rise{animation:rise .8s cubic-bezier(.2,.8,.25,1) both}
+.rise.d1{animation-delay:.12s}.rise.d2{animation-delay:.24s}.rise.d3{animation-delay:.38s}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.mistMove{animation:mist 16s ease-in-out infinite alternate}
+.mistMove2{animation:mist 22s ease-in-out infinite alternate-reverse}
+@keyframes mist{from{transform:translateX(-46px)}to{transform:translateX(46px)}}
+.flagWave{transform-box:fill-box;transform-origin:left center;animation:flag 2.6s ease-in-out infinite alternate}
+@keyframes flag{from{transform:skewY(-2.5deg)}to{transform:skewY(3deg)}}
+.slash{animation:slash 4.8s ease-in-out infinite;opacity:0}
+.slash.s2{animation-delay:2.4s}
+@keyframes slash{0%,72%,100%{opacity:0;transform:translateX(-30px)}80%{opacity:.95}90%{opacity:0;transform:translateX(34px)}}
+.lanternSway{transform-box:fill-box;transform-origin:top center;animation:sway 5s ease-in-out infinite alternate}
+@media (max-height:640px){.logoTiles{margin-top:2vh}.couplet{display:none}#cover .sub{margin:10px 0 8px}
+ #cover .card{padding:12px}.bigbtn{padding:11px;margin:4px 0}#btnSolo{padding:13px;font-size:20px}}
+@media (prefers-reduced-motion:reduce){.logoTiles .tile,.rise,.mistMove,.mistMove2,.flagWave,.slash,.lanternSway{animation:none}.slash{opacity:.35}}
+
 /* game */
 #game{padding:env(safe-area-inset-top) 8px calc(6px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;gap:8px;padding:6px 2px;color:#fff}
@@ -168,9 +215,59 @@ table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:8px 4px;bo
  <g fill="#f3d894"><circle cx="180" cy="330" r="2.4" opacity=".7"/><circle cx="620" cy="430" r="2" opacity=".6"/><circle cx="420" cy="70" r="2.2" opacity=".7"/><circle cx="90" cy="700" r="2" opacity=".55"/><circle cx="720" cy="660" r="2.4" opacity=".6"/></g>
 </svg>
  <section id="cover" class="screen on">
-  <div class="logoTiles" id="logoTiles"></div>
-  <div class="titleWrap"><h1>象棋麻將爭霸</h1><span class="seal" aria-hidden="true">象棋<br>麻將</span></div><div class="sub"> 32 張象棋牌・湊 5 張胡牌・10 局定勝負</div>
-  <div class="card">
+<svg class="jianghuScene" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <defs>
+  <radialGradient id="jhSun" cx="50%" cy="42%"><stop offset="0%" stop-color="#ffe9ad"/><stop offset="55%" stop-color="#f2a65a"/><stop offset="100%" stop-color="#c8402e"/></radialGradient>
+  <linearGradient id="jhSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#123f36"/><stop offset="45%" stop-color="#17594a"/><stop offset="100%" stop-color="#081f1b"/></linearGradient>
+  <linearGradient id="jhMist" x1="0" x2="1"><stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="50%" stop-color="#eaf4e2" stop-opacity=".34"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="jhSlash" x1="0" x2="1"><stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="50%" stop-color="#fffbe8"/><stop offset="100%" stop-color="#f3d894" stop-opacity="0"/></linearGradient>
+  <g id="jhBamboo"><path d="M0 1000 C6 760 -4 520 4 260" stroke="#0b2e25" stroke-width="17" fill="none"/>
+   <path d="M0 1000 C6 760 -4 520 4 260" stroke="#2b7a63" stroke-width="5" fill="none" opacity=".55"/>
+   <g fill="#123f36"><path d="M4 300 q-72 -34 -118 -8 q58 30 118 8Z"/><path d="M4 380 q76 -40 124 -14 q-60 36 -124 14Z"/>
+   <path d="M2 480 q-80 -30 -126 -2 q64 28 126 2Z"/><path d="M2 580 q82 -36 130 -8 q-66 32 -130 8Z"/>
+   <path d="M0 700 q-76 -28 -120 -2 q60 26 120 2Z"/></g></g>
+  <g id="jhLantern"><line x1="0" y1="0" x2="0" y2="26" stroke="#c39a45" stroke-width="3"/>
+   <ellipse cx="0" cy="58" rx="27" ry="33" fill="#c8402e"/><ellipse cx="0" cy="58" rx="27" ry="33" fill="url(#jhSun)" opacity=".45"/>
+   <path d="M-27 58h54M-20 34q20 10 40 0M-20 82q20-10 40 0" stroke="#8e2418" stroke-width="2.4" fill="none"/>
+   <text x="0" y="68" text-anchor="middle" font-size="26" fill="#ffeec4">酒</text>
+   <path d="M0 91v30M-8 121h16" stroke="#c39a45" stroke-width="3"/></g>
+ </defs>
+ <rect width="800" height="1000" fill="url(#jhSky)"/>
+ <circle cx="400" cy="300" r="168" fill="url(#jhSun)" opacity=".92"/>
+ <circle cx="400" cy="300" r="196" fill="none" stroke="#f3d894" stroke-width="2" opacity=".35"/>
+ <circle cx="400" cy="300" r="222" fill="none" stroke="#f3d894" stroke-width="1" opacity=".18"/>
+ <path d="M-20 520 L140 360 L260 470 L400 330 L540 480 L660 370 L820 520 L820 1000 L-20 1000Z" fill="#0f3a31" opacity=".72"/>
+ <path d="M-20 640 L120 500 L300 610 L470 480 L640 620 L820 510 L820 1000 L-20 1000Z" fill="#0a2c25" opacity=".85"/>
+ <g class="mistMove"><rect x="-120" y="452" width="1040" height="54" rx="27" fill="url(#jhMist)"/></g>
+ <g class="mistMove2"><rect x="-120" y="580" width="1040" height="66" rx="33" fill="url(#jhMist)"/></g>
+ <!-- 客棧屋簷 -->
+ <g opacity=".95"><path d="M90 700 L400 612 L710 700 L660 700 L400 636 L140 700Z" fill="#071a16"/>
+ <path d="M140 700h520v14H140Z" fill="#0d2b23"/><rect x="330" y="646" width="140" height="40" rx="6" fill="#123f36" stroke="#c39a45" stroke-width="2"/>
+ <text x="400" y="676" text-anchor="middle" font-size="27" letter-spacing="8" fill="#f3d894">江湖客棧</text></g>
+ <g transform="translate(150 690)"><g class="lanternSway"><use href="#jhLantern"/></g></g>
+ <g transform="translate(650 690)"><g class="lanternSway" style="animation-delay:-2.5s"><use href="#jhLantern"/></g></g>
+ <!-- 戰旗 -->
+ <g transform="translate(96 470)"><rect x="-3" y="0" width="6" height="250" fill="#3a2708"/>
+  <g class="flagWave"><path d="M3 8 L118 30 L3 66Z" fill="#c8402e"/><text x="34" y="46" font-size="30" fill="#ffeec4">戰</text></g></g>
+ <g transform="translate(704 470)"><rect x="-3" y="0" width="6" height="250" fill="#3a2708"/>
+  <g class="flagWave" style="animation-delay:-1.3s"><path d="M-3 8 L-118 30 L-3 66Z" fill="#17594a"/><text x="-58" y="46" font-size="30" fill="#ffeec4">俠</text></g></g>
+ <use href="#jhBamboo" transform="translate(38 0)"/><use href="#jhBamboo" transform="translate(96 60) scale(.82)"/>
+ <use href="#jhBamboo" transform="translate(762 0) scale(-1 1)"/><use href="#jhBamboo" transform="translate(704 60) scale(-.82 .82)"/>
+ <!-- 刀光劍影 -->
+ <g class="slash"><path d="M120 250 L680 150 L690 162 L140 272Z" fill="url(#jhSlash)"/></g>
+ <g class="slash s2"><path d="M680 360 L150 460 L142 448 L660 342Z" fill="url(#jhSlash)"/></g>
+ <!-- 墨浪 -->
+ <path d="M-20 930 Q90 880 200 926 T420 926 T640 926 T860 926 L860 1020 L-20 1020Z" fill="#051512" opacity=".92"/>
+ <path d="M-20 952 Q110 908 240 950 T500 950 T760 950" fill="none" stroke="#c39a45" stroke-width="2.4" opacity=".5"/>
+ <path d="M-20 976 Q140 938 300 974 T620 974" fill="none" stroke="#2b7a63" stroke-width="2" opacity=".6"/>
+ <g fill="#f3d894"><circle cx="180" cy="180" r="2.6" opacity=".8"/><circle cx="620" cy="130" r="2.2" opacity=".7"/>
+ <circle cx="540" cy="240" r="2" opacity=".6"/><circle cx="250" cy="90" r="2" opacity=".7"/><circle cx="710" cy="300" r="2.4" opacity=".65"/></g>
+</svg>
+<div class="couplet l" aria-hidden="true">江湖夜雨十年燈</div>
+<div class="couplet r" aria-hidden="true">一牌定乾坤</div>
+  <div class="logoTiles rise" id="logoTiles"></div>
+  <div class="titleWrap rise d1"><h1>象棋麻將爭霸</h1><span class="seal" aria-hidden="true">象棋<br>麻將</span></div><div class="sub rise d2"> 32 張象棋牌・湊 5 張胡牌・10 局定勝負</div>
+  <div class="card rise d3">
    <div class="row"><input type="text" id="nameInput" placeholder="你的名號" maxlength="8" style="width:150px;text-align:center">
    <label>難度 <select id="diffSel"><option value="easy">簡單</option><option value="normal" selected>普通</option><option value="hard">高手</option></select></label>
    <label>速度 <select id="speedSel"><option value="1400">悠閒</option><option value="850" selected>正常</option><option value="420">快速</option></select></label></div>
