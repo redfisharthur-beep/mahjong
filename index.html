@@ -103,6 +103,7 @@ table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:8px 4px;bo
 @keyframes fall{to{transform:translateY(105dvh) rotate(540deg);opacity:.25}}
 @media(max-width:520px){.tile{--s:65px}#hand{min-height:84px}.tile.small{--s:42px}.players{gap:4px}.pcard .sc{font-size:18px}.actions button{min-width:94px;padding:12px 10px}.seal{right:-26px;width:26px;height:40px;font-size:13px}}
 @media(max-height:680px){.tile{--s:57px}#hand{min-height:72px}.tile.small{--s:38px}.logoTiles .tile.small{--s:42px}h1{font-size:38px}}
+@media(orientation:landscape) and (max-height:520px){.tile{--s:52px}.tile.small{--s:34px}#hand{min-height:62px;padding:2px}.players{gap:4px}.pcard{padding:3px}.pcard .sc{font-size:16px}header{padding:2px}#statusBar{min-height:26px;font-size:16px;padding:1px}#hintBar{min-height:16px}.actions{padding:2px 0}.actions button{padding:8px 12px;font-size:18px}#poolWrap{margin:2px}}
 @media(prefers-reduced-motion:reduce){.sway,.tile,.confetti,#btnWin,.tile.last{animation:none}}
 </style></head><body>
 <div id="app">
@@ -190,7 +191,7 @@ table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:8px 4px;bo
 
  <section id="game" class="screen">
   <header><span class="round" id="roundTxt">第 1 / 10 局</span><span class="deck">牌庫 <b id="deckTxt">32</b></span>
-   <button class="iconbtn" id="btnRules2" aria-label="牌型計分">書</button><button class="iconbtn" id="btnQuit" aria-label="離開">×</button></header>
+   <button class="iconbtn" id="btnFull" aria-label="全螢幕切換">⛶</button><button class="iconbtn" id="btnRules2" aria-label="牌型計分">書</button><button class="iconbtn" id="btnQuit" aria-label="離開">×</button></header>
   <div class="players" id="players"></div>
   <div id="poolWrap"><div class="poolLabel">棄 牌 區</div><div id="pool"></div></div>
   <div id="statusBar">準備中…</div><div id="hintBar"></div>
@@ -407,8 +408,12 @@ $('btnNext').onclick=()=>{ $('roundOverlay').classList.remove('on');
  G.round++;dealRound(G.nextFirst||0);};
 function resetNextBtn(){location.reload()}
 $('btnDraw').onclick=actDraw;$('btnEat').onclick=actEat;$('btnWin').onclick=actWin;
-$('btnSolo').onclick=()=>{beep(660);startSolo()};
-$('btnQuit').onclick=()=>{closeWs();G=null;$('game').classList.remove('on');$('cover').classList.add('on');$('roundOverlay').classList.remove('on')};
+function goFull(){try{const el=document.documentElement;if(!document.fullscreenElement&&el.requestFullscreen){const r=el.requestFullscreen({navigationUI:'hide'});if(r&&r.catch)r.catch(()=>el.requestFullscreen().catch(()=>{}))}}catch(e){}}
+function exitFull(){try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}catch(e){}}
+$('btnFull').onclick=()=>{document.fullscreenElement?exitFull():goFull()};
+document.addEventListener('fullscreenchange',()=>{$('btnFull').textContent=document.fullscreenElement?'⛶':'⛶';$('btnFull').setAttribute('aria-label',document.fullscreenElement?'退出全螢幕':'全螢幕')});
+$('btnSolo').onclick=()=>{beep(660);goFull();startSolo()};
+$('btnQuit').onclick=()=>{exitFull();closeWs();G=null;$('game').classList.remove('on');$('cover').classList.add('on');$('roundOverlay').classList.remove('on')};
 </script>
 <script>
 "use strict";
@@ -425,7 +430,7 @@ async function loadRooms(){ const box=$('lobbyBox');box.style.display='';$('lobb
 $('btnOnline').onclick=loadRooms;
 $('btnCreateRoom').onclick=async()=>{ try{const r=await fetch('/api/rooms',{method:'POST'});const d=await r.json();joinRoom(d.id)}
  catch(e){toast('無法開房：此版本無連線伺服器')} };
-function joinRoom(id){ closeWs();onlineRoom=id;
+function joinRoom(id){ goFull();closeWs();onlineRoom=id;
  const proto=location.protocol==='https:'?'wss:':'ws:';
  ws=new WebSocket(`${proto}//${location.host}/ws?room=${encodeURIComponent(id)}&name=${encodeURIComponent(myName())}`);
  ws.onmessage=ev=>{const m=JSON.parse(ev.data);
