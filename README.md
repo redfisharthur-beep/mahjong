@@ -24,7 +24,7 @@
 本機開發：`npm run dev`（wrangler dev）；測試規則：`npm test`
 
 ## 結構
-- `public/index.html` — 遊戲本體（單檔，CSS 繪製象棋牌面，無外部圖片；單機模式任何靜態主機可玩）
+- `public/index.html` — 遊戲本體（單檔，全介面統一隸書書法字體：教育部隸書字形檔 TW-MOE-Li v3.00（中華民國教育部，CC BY-ND 3.0 臺灣版，完整未改作、未子集化，經 CDN 鏡像載入；亦可自行上傳官方 MoeLI.ttf 至 `public/assets/` 自架），缺字（俥、傌以隸書部件拼字，罕字）以 Noto Serif TC 補字；牌面與和風紋樣（青海波、麻葉紋、櫻花、雲紋）為 inline SVG 向量圖檔、無外部圖片；單機模式任何靜態主機可玩）
 - `worker/index.js` — Cloudflare Worker + Lobby/Room Durable Objects（真人連線）
 - `test/rules.test.mjs` — 胡牌計分測試
 - 舊版 Express + Socket.io（`server.js`）已退役，保留為說明 stub；舊 PNG 牌圖不再使用
