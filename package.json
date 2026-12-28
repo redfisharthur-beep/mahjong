@@ -8,7 +8,7 @@
     "build:cf": "node scripts/build.mjs",
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler deploy",
-    "test": "node test/rules.test.mjs"
+    "test": "node test/rules.test.mjs && node test/lobby.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
