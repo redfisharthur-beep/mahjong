@@ -63,6 +63,7 @@ header .deck{margin-left:auto;font-weight:400;background:rgba(6,32,28,.55);borde
 #pool{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:5px;padding:8px;max-width:660px;overflow:hidden}
 #statusBar{text-align:center;color:#fff;font-weight:400;font-size:clamp(17px,4.6vw,22px);letter-spacing:.04em;padding:4px;min-height:34px;text-shadow:0 2px 8px rgba(0,0,0,.55)}
 #statusBar .timer{color:#ffb03a}
+#claimWrap{display:none;margin:2px 10px;height:10px;border-radius:99px;background:rgba(6,32,28,.55);border:1px solid rgba(243,216,148,.5);overflow:hidden}#claimBar{height:100%;background:linear-gradient(90deg,#e86a52,#ffb03a);transition:width .2s linear}
 #hintBar{text-align:center;color:#ffe9b8;font-weight:400;font-size:14px;min-height:20px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 .actions{display:flex;gap:10px;justify-content:center;padding:6px 0}
 .actions button{min-width:106px;padding:13px 16px;border-radius:999px;font-size:21px;font-weight:400;letter-spacing:.12em;text-indent:.12em;color:#3a2708;
@@ -103,7 +104,8 @@ table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:8px 4px;bo
 @keyframes fall{to{transform:translateY(105dvh) rotate(540deg);opacity:.25}}
 @media(max-width:520px){.tile{--s:65px}#hand{min-height:84px}.tile.small{--s:42px}.players{gap:4px}.pcard .sc{font-size:18px}.actions button{min-width:94px;padding:12px 10px}.seal{right:-26px;width:26px;height:40px;font-size:13px}}
 @media(max-height:680px){.tile{--s:57px}#hand{min-height:72px}.tile.small{--s:38px}.logoTiles .tile.small{--s:42px}h1{font-size:38px}}
-@media(orientation:landscape) and (max-height:520px){.tile{--s:52px}.tile.small{--s:34px}#hand{min-height:62px;padding:2px}.players{gap:4px}.pcard{padding:3px}.pcard .sc{font-size:16px}header{padding:2px}#statusBar{min-height:26px;font-size:16px;padding:1px}#hintBar{min-height:16px}.actions{padding:2px 0}.actions button{padding:8px 12px;font-size:18px}#poolWrap{margin:2px}}
+@media(orientation:landscape) and (max-height:520px){.tile{--s:52px}.tile.small{--s:34px}#hand{min-height:62px;padding:2px}.players{gap:4px}.pcard{padding:3px}.pcard .sc{font-size:16px}header{padding:2px}#statusBar{min-height:26px;font-size:16px;padding:1px}#claimWrap{display:none;margin:2px 10px;height:10px;border-radius:99px;background:rgba(6,32,28,.55);border:1px solid rgba(243,216,148,.5);overflow:hidden}#claimBar{height:100%;background:linear-gradient(90deg,#e86a52,#ffb03a);transition:width .2s linear}
+#hintBar{min-height:16px}.actions{padding:2px 0}.actions button{padding:8px 12px;font-size:18px}#poolWrap{margin:2px}}
 @media(prefers-reduced-motion:reduce){.sway,.tile,.confetti,#btnWin,.tile.last{animation:none}}
 </style></head><body>
 <div id="app">
@@ -194,10 +196,10 @@ table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:8px 4px;bo
    <button class="iconbtn" id="btnFull" aria-label="全螢幕切換">⛶</button><button class="iconbtn" id="btnRules2" aria-label="牌型計分">書</button><button class="iconbtn" id="btnQuit" aria-label="離開">×</button></header>
   <div class="players" id="players"></div>
   <div id="poolWrap"><div class="poolLabel">棄 牌 區</div><div id="pool"></div></div>
-  <div id="statusBar">準備中…</div><div id="hintBar"></div>
+  <div id="statusBar">準備中…</div><div id="claimWrap"><div id="claimBar"></div></div><div id="hintBar"></div>
   <div class="actions">
     <button id="btnDraw">摸牌</button><button id="btnEat">吃牌</button>
-    <button id="btnWin" style="display:none">胡牌！</button>
+    <button id="btnWin" style="display:none">胡牌！</button><button id="btnPass" style="display:none">過</button>
     <button id="btnReady" style="display:none">準備</button>
   </div>
   <div id="hand"></div>
@@ -333,12 +335,17 @@ function render(){ if(!G)return;
  const canWin=G.phase==='playing'&&((myTurn&&G.taken&&me.hand.length===5&&checkWin(me.hand))||
    (!G.taken&&G.pool.length&&G.lastBy!==myId&&checkWin([...me.hand,G.pool[G.pool.length-1]])));
  $('btnWin').style.display=canWin?'':'none';
+ const claimLeft=(G.claimLeft!=null?G.claimLeft:null);
+ $('btnPass').style.display=(canWin&&claimLeft!=null)?'':'none';
+ $('claimWrap').style.display=claimLeft!=null?'block':'none';
+ if(claimLeft!=null)$('claimBar').style.width=Math.max(0,Math.min(100,claimLeft/5*100))+'%';
  $('btnDraw').style.display=$('btnEat').style.display=(G.phase==='playing')?'':'none';
  $('btnDraw').disabled=!(myTurn&&!G.taken);$('btnEat').disabled=!(myTurn&&!G.taken&&G.pool.length);
  $('btnReady').style.display=(G.mode==='online'&&G.phase==='waiting')?'':'none';
  // status + hints
  let st='';if(G.phase==='waiting')st='⏳ 等待玩家準備（2～4 人）';
  else if(G.phase==='over')st='本局結束';
+ else if(claimLeft!=null)st=canWin?`可以胡牌！請在 ${Math.ceil(claimLeft)} 秒內決定`:`胡牌決策中… ${Math.ceil(claimLeft)} 秒`;
  else if(myTurn)st=G.taken?'點一張牌打出':'你的回合：摸牌或吃牌';
  else st=`⏳ ${esc(cur().name)} 思考中…`;
  $('statusBar').innerHTML=st+(G.timeLeft!=null&&G.phase==='playing'?` <span class="timer">${G.timeLeft}s</span>`:'');
@@ -363,10 +370,17 @@ function actWin(){ if(G.mode==='online')return sendWs({type:'action',action:'win
  if(!G.taken&&G.pool.length&&checkWin([...me.hand,G.pool[G.pool.length-1]])){me.hand.push(G.pool.pop());settle(myId,false)}}
 function doDiscard(i){ if(G.mode==='online')return sendWs({type:'action',action:'discard',index:i});
  const p=cur();if(p.id!==myId||!G.taken||p.hand.length<=4)return;
- const[t]=p.hand.splice(i,1);G.pool.push(t);G.lastBy=p.id;G.newTile=null;sfx.discard();
+ const[t]=p.hand.splice(i,1);G.pool.push(t);G.lastBy=p.id;G.newTile=null;G.claimDoneFor=null;sfx.discard();
  if(!G.deck.length)return liuju(); nextTurn();}
 function nextTurn(){G.turn=(G.turn+1)%G.players.length;G.taken=false;render();maybeAI()}
+let claimTimer=null;
+function playerCanRon(){const me=G.players.find(x=>x.id===myId);return G.phase==='playing'&&!G.taken&&G.pool.length&&G.lastBy!==myId&&checkWin([...me.hand,G.pool[G.pool.length-1]])}
 function maybeAI(){ if(!G||G.mode!=='solo'||G.phase!=='playing')return;const p=cur();if(!p.ai)return;
+ if(playerCanRon()&&!G.claimDoneFor){ // 5s claim window, AI speed must not shorten it
+   G.claimDoneFor=G.pool.length+':'+G.pool[G.pool.length-1];G.claimLeft=5;render();
+   const tick=()=>{ if(!G||G.phase!=='playing')return; G.claimLeft-=0.2;
+     if(G.claimLeft<=0){G.claimLeft=null;render();maybeAI();return} render();claimTimer=setTimeout(tick,200)};
+   claimTimer=setTimeout(tick,200);return; }
  setTimeout(()=>{ if(!G||G.phase!=='playing'||cur()!==p)return;
   // AI ron check happens for all AI after a discard (below); here AI takes its turn
   const last=G.pool[G.pool.length-1];
@@ -377,14 +391,14 @@ function maybeAI(){ if(!G||G.mode!=='solo'||G.phase!=='playing')return;const p=c
   setTimeout(()=>{ if(!G||G.phase!=='playing'||cur()!==p)return;
    if(checkWin(p.hand))return settle(p.id,G.tookDraw);
    const i=aiChooseDiscard(p.hand,diff());const[t]=p.hand.splice(i,1);
-   G.pool.push(t);G.lastBy=p.id;sfx.discard();render();
+   G.pool.push(t);G.lastBy=p.id;G.claimDoneFor=null;sfx.discard();render();
    // other AI may ron on this discard
    const ron=G.players.find(q=>q.ai&&q.id!==p.id&&checkWin([...q.hand,t]));
    if(ron){ron.hand.push(G.pool.pop());return settle(ron.id,false)}
    if(!G.deck.length)return liuju(); nextTurn();
   },speed());
  },speed());}
-function settle(winnerId,isZimo){ const w=G.players.find(p=>p.id===winnerId),r=checkWin(w.hand);if(!r)return;
+function settle(winnerId,isZimo){clearTimeout(claimTimer);if(G)G.claimLeft=null; const w=G.players.find(p=>p.id===winnerId),r=checkWin(w.hand);if(!r)return;
  G.phase='over';const pts=isZimo?r.score*2:r.score;w.score+=pts;w.hu++;if(isZimo)w.zimo++;
  let desc=`${r.name}・${r.score} 分${isZimo?'・自摸 ×2':''}，+${pts} 分`;
  if(!isZimo&&G.lastBy&&G.lastBy!==winnerId){const f=G.players.find(p=>p.id===G.lastBy);f.score-=r.score;f.fang++;desc+=`，${f.name} 放槍 -${r.score}`}
@@ -408,6 +422,8 @@ $('btnNext').onclick=()=>{ $('roundOverlay').classList.remove('on');
  G.round++;dealRound(G.nextFirst||0);};
 function resetNextBtn(){location.reload()}
 $('btnDraw').onclick=actDraw;$('btnEat').onclick=actEat;$('btnWin').onclick=actWin;
+$('btnPass').onclick=()=>{ if(G.mode==='online')return sendWs({type:'action',action:'pass'});
+ clearTimeout(claimTimer);G.claimLeft=null;render();maybeAI() };
 function goFull(){try{const el=document.documentElement;if(!document.fullscreenElement&&el.requestFullscreen){const r=el.requestFullscreen({navigationUI:'hide'});if(r&&r.catch)r.catch(()=>el.requestFullscreen().catch(()=>{}))}}catch(e){}}
 function exitFull(){try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}catch(e){}}
 $('btnFull').onclick=()=>{document.fullscreenElement?exitFull():goFull()};

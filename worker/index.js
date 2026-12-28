@@ -38,11 +38,11 @@ export class Lobby{
 export class Room{
  constructor(state,env){this.state=state;this.env=env;this.sockets=new Map();
   this.players=[];this.phase='waiting';this.round=1;this.maxRounds=10;this.deck=[];this.pool=[];
-  this.turn=0;this.taken=false;this.tookDraw=false;this.lastBy=null;this.nextFirst=0;this.timer=null;this.timeLeft=null;this.id=null;this.name='房間';}
+  this.turn=0;this.taken=false;this.tookDraw=false;this.lastBy=null;this.nextFirst=0;this.timer=null;this.timeLeft=null;this.claimLeft=null;this.claimPass=new Set();this.id=null;this.name='房間';}
  report(){ const stub=this.env.LOBBY.get(this.env.LOBBY.idFromName('lobby'));
   stub.fetch('https://lobby/report',{method:'POST',body:JSON.stringify({id:this.id,name:this.name,players:this.players.filter(p=>p.connected).length,phase:this.phase})}).catch(()=>{}); }
  stateFor(pid){ return {round:this.round,maxRounds:this.maxRounds,phase:this.phase,deck:this.deck,pool:this.pool,
-   turn:this.turn,taken:this.taken,lastBy:this.lastBy,timeLeft:this.timeLeft,
+   turn:this.turn,taken:this.taken,lastBy:this.lastBy,timeLeft:this.timeLeft,claimLeft:this.claimLeft,
    players:this.players.map(p=>({id:p.id,name:p.name,score:p.score,hu:p.hu,zimo:p.zimo,fang:p.fang,ready:p.ready,
      hand:p.id===pid?p.hand:[],handCount:p.hand.length}))}; }
  broadcast(extra){ for(const [pid,ws] of this.sockets){ try{ws.send(JSON.stringify(extra?{...extra,state:this.stateFor(pid)}:{type:'state',state:this.stateFor(pid)}))}catch(e){} } }
@@ -72,13 +72,26 @@ export class Room{
   if(m.action==='win'){ const r=this.taken&&cur===p?checkWin(p.hand):
       (!this.taken&&this.pool.length&&this.lastBy!==p.id?checkWin([...p.hand,this.pool[this.pool.length-1]]):null);
     if(r){ if(!(cur===p&&this.taken))p.hand.push(this.pool.pop()); this.settle(p,cur===p&&this.tookDraw); } return; }
+  if(m.action==='pass'&&this.claimLeft!=null){ this.claimPass.add(p.id);
+    const canRon=this.players.filter(x=>x.id!==this.lastBy&&checkWin([...x.hand,this.pool[this.pool.length-1]]));
+    if(canRon.every(x=>this.claimPass.has(x.id)))this.endClaim(); else this.broadcast(); return; }
+  if(this.claimLeft!=null)return; // 5s win-decision window: no draw/eat yet
   if(cur!==p)return;
   if(m.action==='draw'&&!this.taken){ if(!this.deck.length)return this.liuju();
     p.hand.push(this.deck.pop());this.taken=true;this.tookDraw=true;this.armTimer(15);this.broadcast(); }
   else if(m.action==='eat'&&!this.taken&&this.pool.length){ p.hand.push(this.pool.pop());this.taken=true;this.tookDraw=false;this.armTimer(15);this.broadcast(); }
   else if(m.action==='discard'&&this.taken&&p.hand.length>4){ const i=m.index|0;if(i<0||i>=p.hand.length)return;
     const[t]=p.hand.splice(i,1);this.pool.push(t);this.lastBy=p.id;
-    if(!this.deck.length)return this.liuju(); this.turn=(this.turn+1)%this.players.length;this.taken=false;this.armTimer(15);this.broadcast(); } }
+    if(!this.deck.length)return this.liuju(); this.turn=(this.turn+1)%this.players.length;this.taken=false;
+    const canRon=this.players.some(x=>x.id!==p.id&&checkWin([...x.hand,t]));
+    if(canRon)this.armClaim(5); else this.armTimer(15);
+    this.broadcast(); } }
+ armClaim(sec){ clearTimeout(this.timer);this.claimLeft=sec;this.claimPass=new Set();this.timeLeft=null;
+  const tick=()=>{this.claimLeft=Math.round((this.claimLeft-0.2)*10)/10;
+    if(this.claimLeft>0){this.broadcast();this.timer=setTimeout(tick,200)} else this.endClaim()};
+  this.timer=setTimeout(tick,200); }
+ endClaim(){ if(this.phase!=='playing')return; this.claimLeft=null;this.claimPass=new Set();
+  this.armTimer(15);this.broadcast(); }
  armTimer(sec){ clearTimeout(this.timer);this.timeLeft=sec;
   const tick=()=>{this.timeLeft--;if(this.timeLeft>0){this.broadcast();this.timer=setTimeout(tick,1000)}
     else this.timeoutTurn()}; this.timer=setTimeout(tick,1000); }
@@ -87,10 +100,12 @@ export class Room{
   if(checkWin(p.hand))return this.settle(p,this.tookDraw);
   const i=Math.floor(Math.random()*p.hand.length);const[t]=p.hand.splice(i,1);
   this.pool.push(t);this.lastBy=p.id;if(!this.deck.length)return this.liuju();
-  this.turn=(this.turn+1)%this.players.length;this.taken=false;this.armTimer(15);this.broadcast(); }
+  this.turn=(this.turn+1)%this.players.length;this.taken=false;
+  if(this.players.some(x=>x.id!==p.id&&checkWin([...x.hand,t])))this.armClaim(5);else this.armTimer(15);
+  this.broadcast(); }
  deal(first){ this.deck=shuffle([...DECK]);this.pool=[];this.turn=first;this.taken=false;this.lastBy=null;this.phase='playing';
   this.players.forEach(p=>{p.hand=this.deck.splice(0,4);p.ready=false});this.armTimer(15);this.broadcast();this.report(); }
- settle(w,isZimo){ clearTimeout(this.timer);this.timeLeft=null;const r=checkWin(w.hand);if(!r)return;
+ settle(w,isZimo){ clearTimeout(this.timer);this.timeLeft=null;this.claimLeft=null;const r=checkWin(w.hand);if(!r)return;
   this.phase='over';const pts=isZimo?r.score*2:r.score;w.score+=pts;w.hu++;if(isZimo)w.zimo++;
   let desc=`${r.name}・${r.score} 分${isZimo?'・自摸 ×2':''}，+${pts} 分`;
   if(!isZimo&&this.lastBy&&this.lastBy!==w.id){const f=this.players.find(x=>x.id===this.lastBy);if(f){f.score-=r.score;f.fang++;desc+=`，${f.name} 放槍 -${r.score}`}}
@@ -100,7 +115,7 @@ export class Room{
     this.broadcast({type:'game_over',rankings:[...this.players].sort((a,b)=>b.score-a.score).map(p=>({name:p.name,score:p.score}))});}
   else this.broadcast({type:'round_over',title:`🀄 ${w.name}${isZimo?' 自摸！':' 胡牌！'}`,desc,hand:w.hand,winnerId:w.id});
   this.report(); }
- liuju(){ clearTimeout(this.timer);this.timeLeft=null;this.phase='over';this.nextFirst=this.turn;
+ liuju(){ clearTimeout(this.timer);this.timeLeft=null;this.claimLeft=null;this.phase='over';this.nextFirst=this.turn;
   this.players.forEach(p=>p.ready=false);
   if(this.round>=this.maxRounds){this.phase='gameover';
     this.broadcast({type:'game_over',rankings:[...this.players].sort((a,b)=>b.score-a.score).map(p=>({name:p.name,score:p.score}))});}
